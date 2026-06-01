@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Twitter Sentiment Analysis API</title>
+    <meta name="description" content="Enterprise-grade sentiment analysis engine utilizing Classical ML and Deep Learning.">
+    <!-- Premium Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        /* ════════════════════════════════════════════════════════════════════════
+           RESET & FOUNDATION
+        ════════════════════════════════════════════════════════════════════════ */
+        :root {
+            /* Core Colors - Dark (Default) */
+            --bg-base: #000000;
+            --bg-surface: #0a0a0a;
+            --bg-surface-hover: #111111;
+            --bg-elevated: #141414;
+            --border-subtle: rgba(255, 255, 255, 0.08);
+            --border-strong: rgba(255, 255, 255, 0.16);
+            --text-primary: #ededed;
+            --text-secondary: #a1a1aa;
+            --text-tertiary: #71717a;
+            
+            /* Accents */
+            --accent-primary: #ffffff;
+            --accent-primary-invert: #000000;
+            --accent-brand: #3b82f6;
+            --accent-brand-glow: rgba(59, 130, 246, 0.15);
+            
+            /* Semantic */
+            --color-positive: #10b981;
+            --bg-positive: rgba(16, 185, 129, 0.1);
+            --color-negative: #ef4444;
+            --bg-negative: rgba(239, 68, 68, 0.1);
+            --color-neutral: #f59e0b;
+            --bg-neutral: rgba(245, 158, 11, 0.1);
+            --color-irrelevant: #8b5cf6;
+            --bg-irrelevant: rgba(139, 92, 246, 0.1);
+
+            /* Effects */
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.5);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.5);
+            --shadow-lg: 0 12px 32px rgba(0,0,0,0.6);
+            --glass-bg: rgba(10, 10, 10, 0.7);
+            --grid-pattern: radial-gradient(rgba(255,255,255,0.1) 1px, transparent 1px);
+        }
+
+        [data-theme="light"] {
+            --bg-base: #fbfbfb;
+            --bg-surface: #ffffff;
+            --bg-surface-hover: #f4f4f5;
+            --bg-elevated: #ffffff;
+            --border-subtle: rgba(0, 0, 0, 0.08);
+            --border-strong: rgba(0, 0, 0, 0.16);
+            --text-primary: #09090b;
+            --text-secondary: #52525b;
+            --text-tertiary: #a1a1aa;
+            
+            --accent-primary: #000000;
+            --accent-primary-invert: #ffffff;
+            
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+            --shadow-lg: 0 12px 32px rgba(0,0,0,0.12);
+            --glass-bg: rgba(255, 255, 255, 0.8);
+            --grid-pattern: radial-gradient(rgba(0,0,0,0.05) 1px, transparent 1px);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            transition: background-color 0.3s ease, color 0.3s ease;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        /* ════════════════════════════════════════════════════════════════════════
+           BACKGROUND EFFECTS
+        ════════════════════════════════════════════════════════════════════════ */
+        .ambient-background {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: -1;
+            background-image: var(--grid-pattern);
+            background-size: 32px 32px;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+        
+        .glow-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.5;
+            z-index: -1;
+            pointer-events: none;
+        }
+        .glow-orb.top {
+            top: -200px; left: 50%; transform: translateX(-50%);
+            width: 600px; height: 400px;
+            background: var(--accent-brand-glow);
+        }
+
+        /* ════════════════════════════════════════════════════════════════════════
+           LAYOUT & COMPONENTS
+        ════════════════════════════════════════════════════════════════════════ */
+        .container {
+            width: 100%; max-width: 900px;
+            margin: 0 auto; padding: 2rem 1.5rem;
+            flex: 1; display: flex; flex-direction: column; gap: 2rem;
+        }
+
+        /* Header Navigation */
+        .nav-header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding-bottom: 2rem; border-bottom: 1px solid var(--border-subtle);
+            margin-bottom: 1rem;
+        }
+        .logo-area { display: flex; align-items: center; gap: 0.75rem; }
+        .logo-icon {
+            width: 32px; height: 32px;
+            background: var(--accent-primary);
+            color: var(--accent-primary-invert);
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .logo-text { font-weight: 600; font-size: 1.125rem; letter-spacing: -0.02em; }
+        
+        .nav-actions { display: flex; align-items: center; gap: 1rem; }
+        .status-badge {
+            display: flex; align-items: center; gap: 0.5rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            font-size: 0.75rem; font-weight: 500;
+            color: var(--text-secondary);
+        }
+        .status-indicator {
+            width: 8px; height: 8px; border-radius: 50%;
+            background-color: var(--color-positive);
+            box-shadow: 0 0 8px var(--color-positive);
+        }
+        .icon-btn {
+            background: transparent; border: 1px solid var(--border-subtle);
+            color: var(--text-secondary); border-radius: 8px;
+            width: 36px; height: 36px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: all 0.2s ease;
+        }
+        .icon-btn:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
+        .icon-btn svg { width: 18px; height: 18px; }
+
+        /* Main Hero Section */
+        .hero { text-align: center; padding: 2rem 0 3rem; }
+        .hero h1 {
+            font-size: clamp(2.5rem, 5vw, 4rem);
+            font-weight: 700; letter-spacing: -0.04em; line-height: 1.1;
+            margin-bottom: 1rem;
+        }
+        .hero p {
+            font-size: 1.125rem; color: var(--text-secondary);
+            max-width: 600px; margin: 0 auto;
+        }
+
+        /* Bento Grid Layout */
+        .bento-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+        @media (min-width: 768px) {
+            .bento-grid { grid-template-columns: 3fr 2fr; }
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow-sm);
+            transition: box-shadow 0.3s ease, border-color 0.3s ease;
+            position: relative; overflow: hidden;
+        }
+        .card:hover { box-shadow: var(--shadow-md); border-color: var(--border-strong); }
+        .card-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 1.25rem;
+        }
+        .card-title {
+            font-size: 0.875rem; font-weight: 600; color: var(--text-secondary);
+            text-transform: uppercase; letter-spacing: 0.05em;
+            display: flex; align-items: center; gap: 0.5rem;
+        }
+        .card-title svg { width: 16px; height: 16px; }
+
+        /* Input Area (Left Column) */
+        .input-section { grid-column: 1 / -1; }
+        @media (min-width: 768px) { .input-section { grid-column: 1 / 2; } }
+        
+        .textarea-container { position: relative; margin-bottom: 1rem; }
+        textarea {
+            width: 100%; min-height: 160px;
+            background: transparent;
+            border: 1px solid var(--border-strong);
+            border-radius: 12px; padding: 1rem;
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif; font-size: 1rem; line-height: 1.6;
+            resize: none; transition: all 0.2s ease;
+        }
+        textarea:focus { outline: none; border-color: var(--accent-brand); box-shadow: 0 0 0 3px var(--accent-brand-glow); }
+        textarea::placeholder { color: var(--text-tertiary); }
+        
+        .char-counter {
+            position: absolute; bottom: 1rem; right: 1rem;
+            font-size: 0.75rem; color: var(--text-tertiary); font-family: 'JetBrains Mono', monospace;
+        }
+
+        .controls-row {
+            display: flex; flex-direction: column; gap: 1rem;
+        }
+        @media (min-width: 640px) {
+            .controls-row { flex-direction: row; justify-content: space-between; align-items: center; }
+        }
+
+        /* Segmented Control (Model Selection) */
+        .segmented-control {
+            display: inline-flex; background: var(--bg-elevated);
+            padding: 0.25rem; border-radius: 10px; border: 1px solid var(--border-subtle);
+        }
+        .segmented-control button {
+            background: transparent; border: none; padding: 0.5rem 1rem;
+            font-size: 0.875rem; font-weight: 500; color: var(--text-secondary);
+            border-radius: 6px; cursor: pointer; transition: all 0.2s ease;
+            position: relative;
+        }
+        .segmented-control button:hover { color: var(--text-primary); }
+        .segmented-control button.active {
+            background: var(--bg-surface); color: var(--text-primary);
+            box-shadow: var(--shadow-sm); border: 1px solid var(--border-subtle);
+        }
+
+        /* Action Button */
+        .btn-primary {
+            background: var(--accent-primary); color: var(--accent-primary-invert);
+            border: none; padding: 0.75rem 1.5rem; border-radius: 10px;
+            font-size: 0.875rem; font-weight: 600; cursor: pointer;
+            transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+            width: 100%;
+        }
+        @media (min-width: 640px) { .btn-primary { width: auto; } }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); opacity: 0.9; }
+        .btn-primary:active { transform: translateY(0); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        
+        .spinner {
+            display: none; width: 16px; height: 16px;
+            border: 2px solid rgba(255,255,255,0.3); border-top-color: currentColor;
+            border-radius: 50%; animation: spin 0.6s linear infinite;
+        }
+        .btn-primary.loading .spinner { display: block; }
+        .btn-primary.loading .btn-icon { display: none; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Quick Prompts */
+        .quick-prompts { margin-top: 1.5rem; }
+        .quick-prompts-title { font-size: 0.75rem; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.75rem; }
+        .prompts-list { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+        .prompt-chip {
+            background: var(--bg-surface); border: 1px solid var(--border-subtle);
+            padding: 0.375rem 0.75rem; border-radius: 999px;
+            font-size: 0.75rem; color: var(--text-secondary);
+            cursor: pointer; transition: all 0.2s ease;
+        }
+        .prompt-chip:hover { border-color: var(--border-strong); color: var(--text-primary); background: var(--bg-surface-hover); }
+
+        /* Results Area (Right Column & Bottom) */
+        .results-section { display: none; opacity: 0; transform: translateY(10px); transition: all 0.4s ease; }
+        .results-section.active { display: grid; opacity: 1; transform: translateY(0); }
+        
+        .results-grid {
+            grid-column: 1 / -1;
+            display: grid; grid-template-columns: 1fr; gap: 1.5rem;
+        }
+        @media (min-width: 768px) {
+            .results-grid { grid-template-columns: 3fr 2fr; }
+        }
+
+        /* Sentiment Big Display */
+        .sentiment-display {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 2rem 1rem; text-align: center;
+            border-radius: 12px; border: 1px solid var(--border-subtle);
+            background: var(--bg-elevated); margin-bottom: 1.5rem;
+        }
+        .sentiment-icon-large {
+            width: 64px; height: 64px; margin-bottom: 1rem;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 50%;
+        }
+        .sentiment-icon-large svg { width: 32px; height: 32px; }
+        
+        .sentiment-text { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; text-transform: capitalize; margin-bottom: 0.25rem; }
+        .sentiment-model-used { font-size: 0.75rem; color: var(--text-tertiary); }
+
+        /* Specific Sentiment Styles */
+        .is-positive .sentiment-icon-large { background: var(--bg-positive); color: var(--color-positive); }
+        .is-positive .sentiment-text { color: var(--color-positive); }
+        
+        .is-negative .sentiment-icon-large { background: var(--bg-negative); color: var(--color-negative); }
+        .is-negative .sentiment-text { color: var(--color-negative); }
+        
+        .is-neutral .sentiment-icon-large { background: var(--bg-neutral); color: var(--color-neutral); }
+        .is-neutral .sentiment-text { color: var(--color-neutral); }
+        
+        .is-irrelevant .sentiment-icon-large { background: var(--bg-irrelevant); color: var(--color-irrelevant); }
+        .is-irrelevant .sentiment-text { color: var(--color-irrelevant); }
+
+        /* Confidence Meter */
+        .metrics-card { display: flex; flex-direction: column; justify-content: center; }
+        .metric-group { margin-bottom: 1.5rem; }
+        .metric-group:last-child { margin-bottom: 0; }
+        .metric-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.5rem; }
+        .metric-label { font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
+        .metric-value { font-size: 1.5rem; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+        
+        .progress-bar-bg { width: 100%; height: 6px; background: var(--bg-elevated); border-radius: 999px; overflow: hidden; border: 1px solid var(--border-subtle); }
+        .progress-bar-fill { height: 100%; border-radius: 999px; width: 0%; transition: width 1s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s; }
+
+        /* Probability Distribution */
+        .dist-card { grid-column: 1 / -1; }
+        @media (min-width: 768px) { .dist-card { grid-column: 2 / 3; grid-row: 1 / 3; } }
+        
+        .prob-list { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 0.5rem; }
+        .prob-item { display: flex; flex-direction: column; gap: 0.25rem; }
+        .prob-header { display: flex; justify-content: space-between; font-size: 0.75rem; font-family: 'JetBrains Mono', monospace; }
+        .prob-name { font-weight: 500; color: var(--text-secondary); text-transform: capitalize; }
+        .prob-val { font-weight: 700; color: var(--text-primary); }
+        .prob-bar-bg { width: 100%; height: 4px; background: var(--bg-elevated); border-radius: 999px; overflow: hidden; border: 1px solid var(--border-subtle); }
+        .prob-bar-fill { height: 100%; border-radius: 999px; width: 0%; transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1); }
+
+        /* Data Breakdown (Preprocessed text) */
+        .data-card { grid-column: 1 / -1; }
+        .code-block {
+            background: var(--bg-base); border: 1px solid var(--border-subtle);
+            border-radius: 8px; padding: 1rem; margin-top: 0.5rem;
+            font-family: 'JetBrains Mono', monospace; font-size: 0.875rem; color: var(--text-secondary);
+            overflow-x: auto;
+        }
+
+        /* Error Notification */
+        .notification {
+            position: fixed; bottom: 2rem; right: 2rem;
+            background: var(--bg-surface); border: 1px solid var(--color-negative);
+            border-left: 4px solid var(--color-negative);
+            padding: 1rem 1.5rem; border-radius: 8px;
+            box-shadow: var(--shadow-lg);
+            display: flex; align-items: center; gap: 0.75rem;
+            transform: translateX(120%); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 100;
+        }
+        .notification.show { transform: translateX(0); }
+        .notification svg { color: var(--color-negative); width: 20px; height: 20px; }
+
+        /* Footer */
+        footer {
+            margin-top: auto; padding-top: 3rem; text-align: center;
+            font-size: 0.75rem; color: var(--text-tertiary);
+        }
+        .footer-links { display: flex; justify-content: center; gap: 1.5rem; margin-bottom: 0.5rem; }
+        .footer-links a { color: var(--text-secondary); text-decoration: none; transition: color 0.2s; display: flex; align-items: center; gap: 0.25rem; }
+        .footer-links a:hover { color: var(--text-primary); }
+        .footer-links svg { width: 14px; height: 14px; }
+    </style>
+</head>
+<body>
+
+    <div class="ambient-background"></div>
+    <div class="glow-orb top"></div>
+
+    <div class="container">
+        <!-- Navigation -->
+        <nav class="nav-header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                </div>
+                <div class="logo-text">Sentiment API</div>
+            </div>
+            <div class="nav-actions">
+                <div class="status-badge" title="API is operational">
+                    <div class="status-indicator"></div>
+                    System Online
+                </div>
+                <button class="icon-btn" id="themeToggleBtn" aria-label="Toggle Theme">
+                    <svg class="sun-icon" style="display:none;" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                    <svg class="moon-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Hero -->
+        <header class="hero">
+            <h1>Understand text at scale.</h1>
+            <p>Enterprise-grade sentiment classification powered by a multi-model pipeline. Choose between highly-optimized Classical ML or Deep Learning architectures.</p>
+        </header>
+
+        <!-- Main Workspace -->
+        <div class="bento-grid">
+            
+            <!-- Input Section -->
+            <div class="card input-section">
+                <div class="card-header">
+                    <div class="card-title">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M21 8a2 2 0 0 0-2-2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M3 21v-8"/></svg>
+                        Data Input
+                    </div>
+                </div>
+                
+                <div class="textarea-container">
+                    <textarea id="textInput" placeholder="Enter text to analyze its semantic tone..." maxlength="500"></textarea>
+                    <div class="char-counter"><span id="charCount">0</span>/500</div>
+                </div>
+
+                <div class="controls-row">
+                    <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                        <div class="segmented-control" id="modelSelect">
+                            <button class="active" data-value="ml">SVM (Best Classical)</button>
+                            <button data-value="lstm">LSTM (Deep Context)</button>
+                        </div>
+                        <div style="display: flex; gap: 0.35rem; align-items: center; font-size: 0.65rem; color: var(--text-tertiary); flex-wrap: wrap;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.7;"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+                            <span>Evaluated Offline:</span>
+                            <span style="background: var(--bg-surface); border: 1px solid var(--border-subtle); padding: 1px 6px; border-radius: 4px;">Logistic Regression</span>
+                            <span style="background: var(--bg-surface); border: 1px solid var(--border-subtle); padding: 1px 6px; border-radius: 4px;">Naive Bayes</span>
+                            <span style="background: var(--bg-surface); border: 1px solid var(--border-subtle); padding: 1px 6px; border-radius: 4px;">Random Forest</span>
+                        </div>
+                    </div>
+                    <button class="btn-primary" id="analyzeBtn">
+                        <span class="spinner"></span>
+                        <span class="btn-text">Run Analysis</span>
+                        <svg class="btn-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    </button>
+                </div>
+
+                <div class="quick-prompts">
+                    <div class="quick-prompts-title">Sample Queries (Click to test)</div>
+                    <div class="prompts-list">
+                        <button class="prompt-chip" data-text="I absolutely love the new design, it looks fantastic!">"I absolutely love the new design, it looks fantastic!"</button>
+                        <button class="prompt-chip" data-text="This app keeps crashing every time I open it. Terribly frustrating.">"This app keeps crashing every time I open it. Terribly frustrating."</button>
+                        <button class="prompt-chip" data-text="The package arrived on Tuesday as scheduled.">"The package arrived on Tuesday as scheduled."</button>
+                        <button class="prompt-chip" data-text="Does anyone know a good recipe for chocolate chip cookies?">"Does anyone know a good recipe for chocolate chip cookies?"</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div class="results-grid results-section" id="resultsArea">
+                
+                <!-- Sentiment Overview -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                            Classification
+                        </div>
+                    </div>
+                    
+                    <div class="sentiment-display" id="sentimentDisplay">
+                        <div class="sentiment-icon-large" id="sentimentIcon">
+                            <!-- SVG injected via JS -->
+                        </div>
+                        <div class="sentiment-text" id="sentimentLabel">--</div>
+                        <div class="sentiment-model-used" id="modelUsedLabel">Awaiting analysis</div>
+                        <div class="sentiment-model-used" id="latencyLabel" style="margin-top: 0.25rem; font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; opacity: 0.7;"></div>
+                    </div>
+                </div>
+
+                <!-- Metrics -->
+                <div class="card metrics-card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+                            Metrics
+                        </div>
+                    </div>
+                    
+                    <div class="metric-group">
+                        <div class="metric-header">
+                            <span class="metric-label">Confidence Score</span>
+                            <span class="metric-value" id="confidenceValue">0.0%</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" id="confidenceBar"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Probability Distribution -->
+                <div class="card dist-card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                            Logit Distribution
+                        </div>
+                    </div>
+                    <div class="prob-list" id="probList">
+                        <!-- Bars injected via JS -->
+                        <div style="font-size: 0.75rem; color: var(--text-tertiary); text-align: center; padding: 2rem 0;">Awaiting analysis...</div>
+                    </div>
+                </div>
+
+                <!-- Pipeline Data -->
+                <div class="card data-card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                            Pipeline Trace
+                        </div>
+                    </div>
+                    <div>
+                        <span class="metric-label">Preprocessed Token Sequence</span>
+                        <div class="code-block" id="cleanTextOutput">Waiting for input...</div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer>
+            <div class="footer-links">
+                <a href="/docs" target="_blank">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                    Swagger API Docs
+                </a>
+                <a href="/health" target="_blank">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                    System Health
+                </a>
+            </div>
+            <p>Architected for performance. Built with FastAPI, Scikit-Learn & TensorFlow.</p>
+        </footer>
+    </div>
+
+    <!-- Notification Toast -->
+    <div class="notification" id="notification">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span id="notificationMsg">Error occurred.</span>
+    </div>
+
+    <script>
+        // --- State Management ---
+        const state = {
+            model: 'ml',
+            isProcessing: false
+        };
+
+        // --- DOM Elements ---
+        const els = {
+            input: document.getElementById('textInput'),
+            charCount: document.getElementById('charCount'),
+            modelBtns: document.querySelectorAll('#modelSelect button'),
+            analyzeBtn: document.getElementById('analyzeBtn'),
+            promptChips: document.querySelectorAll('.prompt-chip'),
+            resultsArea: document.getElementById('resultsArea'),
+            sentimentDisplay: document.getElementById('sentimentDisplay'),
+            sentimentIcon: document.getElementById('sentimentIcon'),
+            sentimentLabel: document.getElementById('sentimentLabel'),
+            modelUsedLabel: document.getElementById('modelUsedLabel'),
+            confidenceValue: document.getElementById('confidenceValue'),
+            confidenceBar: document.getElementById('confidenceBar'),
+            probList: document.getElementById('probList'),
+            latencyLabel: document.getElementById('latencyLabel'),
+            cleanTextOutput: document.getElementById('cleanTextOutput'),
+            notification: document.getElementById('notification'),
+            notificationMsg: document.getElementById('notificationMsg'),
+            themeToggle: document.getElementById('themeToggleBtn')
+        };
+
+        // --- Icons (SVG) ---
+        const icons = {
+            positive: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`,
+            negative: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`,
+            neutral: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line></svg>`,
+            irrelevant: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="8" y1="15" x2="16" y2="15"></line><line x1="9" y1="9" x2="9.01" y2="9"></line><line x1="15" y1="9" x2="15.01" y2="9"></line></svg>`
+        };
+
+        const colors = {
+            positive: 'var(--color-positive)',
+            negative: 'var(--color-negative)',
+            neutral: 'var(--color-neutral)',
+            irrelevant: 'var(--color-irrelevant)'
+        };
+
+        // --- Theme Handling ---
+        function initTheme() {
+            const savedTheme = localStorage.getItem('app-theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            updateThemeIcon(savedTheme);
+            
+            els.themeToggle.addEventListener('click', () => {
+                const currentTheme = document.documentElement.getAttribute('data-theme');
+                const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+                document.documentElement.setAttribute('data-theme', newTheme);
+                localStorage.setItem('app-theme', newTheme);
+                updateThemeIcon(newTheme);
+            });
+        }
+        function updateThemeIcon(theme) {
+            const sun = els.themeToggle.querySelector('.sun-icon');
+            const moon = els.themeToggle.querySelector('.moon-icon');
+            if(theme === 'light') { sun.style.display = 'block'; moon.style.display = 'none'; }
+            else { sun.style.display = 'none'; moon.style.display = 'block'; }
+        }
+
+        // --- Event Listeners ---
+        els.input.addEventListener('input', () => {
+            els.charCount.textContent = els.input.value.length;
+        });
+
+        els.input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                handleAnalysis();
+            }
+        });
+
+        els.modelBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                els.modelBtns.forEach(b => b.classList.remove('active'));
+                const target = e.currentTarget;
+                target.classList.add('active');
+                state.model = target.dataset.value;
+            });
+        });
+
+        els.promptChips.forEach(chip => {
+            chip.addEventListener('click', (e) => {
+                const text = e.target.dataset.text;
+                els.input.value = text;
+                els.charCount.textContent = text.length;
+                handleAnalysis(); // Automatically run analysis when a sample is clicked
+            });
+        });
+
+        els.analyzeBtn.addEventListener('click', handleAnalysis);
+
+        // --- Core Logic ---
+        function showNotification(msg) {
+            els.notificationMsg.textContent = msg;
+            els.notification.classList.add('show');
+            setTimeout(() => { els.notification.classList.remove('show'); }, 4000);
+        }
+
+        async function handleAnalysis() {
+            const text = els.input.value.trim();
+            if (!text) {
+                showNotification("Please enter text to analyze.");
+                return;
+            }
+
+            // Set loading state
+            state.isProcessing = true;
+            els.analyzeBtn.classList.add('loading');
+            els.analyzeBtn.disabled = true;
+            els.input.disabled = true;
+            els.resultsArea.classList.remove('active');
+            
+            // Reset UI slightly for transition
+            els.confidenceBar.style.width = '0%';
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ tweet: text, model: state.model })
+                });
+
+                if (!response.ok) {
+                    const errData = await response.json().catch(()=>({}));
+                    throw new Error(errData.detail || `Server error: ${response.status}`);
+                }
+
+                const data = await response.json();
+                renderResults(data);
+
+            } catch (error) {
+                showNotification(error.message);
+            } finally {
+                state.isProcessing = false;
+                els.analyzeBtn.classList.remove('loading');
+                els.analyzeBtn.disabled = false;
+                els.input.disabled = false;
+                els.input.focus();
+            }
+        }
+
+        function renderResults(data) {
+            const sentiment = data.predicted_sentiment.toLowerCase();
+            const confidencePct = (data.confidence * 100).toFixed(1);
+            
+            // Update Display Classes
+            els.sentimentDisplay.className = `sentiment-display is-${sentiment}`;
+            
+            // Update Content
+            els.sentimentIcon.innerHTML = icons[sentiment] || icons.neutral;
+            els.sentimentLabel.textContent = data.predicted_sentiment;
+            els.modelUsedLabel.textContent = `Model: ${data.model_used}`;
+            els.latencyLabel.textContent = `Latency: ${data.inference_time_ms}ms`;
+            
+            // Update Metrics
+            els.confidenceValue.textContent = `${confidencePct}%`;
+            els.confidenceValue.style.color = colors[sentiment] || colors.neutral;
+            
+            // Allow display block to apply before animating width
+            els.resultsArea.classList.add('active');
+            
+            // Request animation frame to ensure transition plays
+            requestAnimationFrame(() => {
+                setTimeout(() => {
+                    els.confidenceBar.style.width = `${confidencePct}%`;
+                    els.confidenceBar.style.backgroundColor = colors[sentiment] || colors.neutral;
+                }, 50);
+            });
+
+            // Update Pipeline Data
+            els.cleanTextOutput.textContent = data.cleaned_tweet || '[Sequence Empty After Processing]';
+
+            // Update Probability Distribution
+            if (data.probabilities) {
+                els.probList.innerHTML = '';
+                
+                // Sort probabilities descending
+                const sortedProbs = Object.entries(data.probabilities).sort((a, b) => b[1] - a[1]);
+                
+                sortedProbs.forEach(([className, prob]) => {
+                    const pct = (prob * 100).toFixed(1);
+                    const classLower = className.toLowerCase();
+                    const barColor = colors[classLower] || colors.neutral;
+                    
+                    const itemHtml = `
+                        <div class="prob-item">
+                            <div class="prob-header">
+                                <span class="prob-name">${className}</span>
+                                <span class="prob-val">${pct}%</span>
+                            </div>
+                            <div class="prob-bar-bg">
+                                <div class="prob-bar-fill" style="width: 0%; background-color: ${barColor}"></div>
+                            </div>
+                        </div>
+                    `;
+                    els.probList.insertAdjacentHTML('beforeend', itemHtml);
+                });
+
+                // Animate bars after a tiny delay
+                requestAnimationFrame(() => {
+                    setTimeout(() => {
+                        const fills = els.probList.querySelectorAll('.prob-bar-fill');
+                        sortedProbs.forEach(([, prob], idx) => {
+                            if(fills[idx]) fills[idx].style.width = `${(prob * 100).toFixed(1)}%`;
+                        });
+                    }, 100);
+                });
+            }
+        }
+
+        // --- Initialization ---
+        initTheme();
+
+    </script>
+</body>
+</html>

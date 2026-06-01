@@ -1,0 +1,43 @@
+# ─────────────────────────────────────────────
+# Python
+# ─────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# ─────────────────────────────────────────────
+# Raw Dataset (too large for GitHub, reviewer
+# does not need it — models are pre-trained)
+# ─────────────────────────────────────────────
+data/
+
+# ─────────────────────────────────────────────
+# IDE / OS
+# ─────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+Thumbs.db
+.DS_Store
+
+# ─────────────────────────────────────────────
+# Environment
+# ─────────────────────────────────────────────
+.env
+venv/
+.venv/
+
+# ─────────────────────────────────────────────
+# IMPORTANT: The following files are NOT ignored
+# because the Dockerfile needs them to build:
+#
+#   model.pkl            (~160 KB)
+#   vectorizer.pkl       (~180 KB)
+#   lstm_model.keras     (~18 MB)
+#   lstm_tokenizer.pkl   (~1.3 MB)
+#   label_encoder.pkl    (~0.5 KB)
+#   results/             (evaluation charts)
+# ─────────────────────────────────────────────

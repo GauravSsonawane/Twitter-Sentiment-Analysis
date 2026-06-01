@@ -1,0 +1,23 @@
+# ─────────────────────────────────────────────────────────
+# Twitter Sentiment Analysis — Docker Compose
+# ─────────────────────────────────────────────────────────
+# One-command startup:
+#   docker-compose up --build
+#
+# Then visit: http://localhost:8000
+# ─────────────────────────────────────────────────────────
+
+services:
+  sentiment-api:
+    build: .
+    container_name: sentiment-api
+    ports:
+      - "8000:8000"
+    environment:
+      - TF_CPP_MIN_LOG_LEVEL=3
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
